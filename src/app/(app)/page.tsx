@@ -2,7 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { ambilAkun, siswaSekolah, penugasanGuru, siswaCocok } from "@/lib/lms"
-import { infoUjian, namaSekolah, berkasSiswa, rekapSekolah, waktuMundur, labelBatas, terlambat } from "@/lib/ujian"
+import { infoUjian, namaSekolah, pengumpulanSiswa, rekapSekolah, waktuMundur, labelBatas, terlambat } from "@/lib/ujian"
 import { bacaSoal, kunciSoal, targetProgul, tingkatKelas } from "@/lib/soal"
 
 export const runtime = "edge"
@@ -58,7 +58,7 @@ export default async function Beranda() {
           kunci: p.kelas + p.target,
           label: p.label,
           total: isi.length,
-          terkumpul: isi.filter((b) => b!.berkas).length,
+          terkumpul: isi.filter((b) => b!.berkas || b!.tautan).length,
           dinilai: dinilaiArr.length,
           rata:
             dinilaiArr.length > 0
@@ -150,8 +150,9 @@ export default async function Beranda() {
   }
 
   // ---------- siswa ----------
-  const berkas = await berkasSiswa(akun, sekolah)
+  const { berkas, tautan } = await pengumpulanSiswa(akun, sekolah)
   const terbaru = berkas[0]
+  const waktuKumpul = [terbaru?.createdTime, tautan?.pada].filter(Boolean).sort().pop()
   const tingkat = tingkatKelas(akun.kelas)
   const target = targetProgul(akun.progul)
   const mundur = waktuMundur()
@@ -192,9 +193,9 @@ export default async function Beranda() {
                 {akun.kelas ? ` · Kelas ${akun.kelas}` : ""}
               </p>
             </div>
-            {terbaru ? (
-              <Chip tone={terlambat(terbaru.createdTime) ? "warn" : "ok"}>
-                {terlambat(terbaru.createdTime) ? "Terkumpul (terlambat)" : "Sudah mengumpulkan"}
+            {waktuKumpul ? (
+              <Chip tone={terlambat(waktuKumpul) ? "warn" : "ok"}>
+                {terlambat(waktuKumpul) ? "Terkumpul (terlambat)" : "Sudah mengumpulkan"}
               </Chip>
             ) : (
               <Chip tone="warn">Belum mengumpulkan</Chip>
@@ -206,9 +207,10 @@ export default async function Beranda() {
           <div className="sm:col-span-2">
             <p className="text-sm text-[#334155]">{ujian.deskripsi || "Kumpulkan berkas tugas praktik ICT Anda."}</p>
             <ul className="mt-3 space-y-1.5 text-[13px] text-[#37424f]">
-              <li>• Satu berkas per siswa (PDF, dokumen, gambar, atau arsip).</li>
-              <li>• Mengunggah ulang akan mengganti berkas sebelumnya.</li>
-              <li>• Berkas hanya bisa dilihat lewat halaman ini, bukan tautan luar.</li>
+              <li>• Kumpulkan berkas dan/atau tautan karya Anda.</li>
+              <li>• Berkas: PDF, dokumen, gambar, arsip, atau video pendek.</li>
+              <li>• Tautan: pastikan bisa dibuka guru (akses &ldquo;siapa saja yang punya tautan&rdquo;).</li>
+              <li>• Kirim ulang mengganti berkas atau tautan sebelumnya.</li>
             </ul>
           </div>
           <div className="rounded-xl border border-[#b7c2cf] bg-[#e5ebf2] p-4">
@@ -223,14 +225,35 @@ export default async function Beranda() {
               href="/unggah"
               className="mt-3 block rounded-xl bg-[#115e59] px-4 py-2 text-center text-[13px] font-semibold text-white transition hover:bg-[#0c4a44]"
             >
-              {terbaru ? "Ganti berkas" : "Kumpulkan sekarang"}
+              {waktuKumpul ? "Ubah pengumpulan" : "Kumpulkan sekarang"}
             </Link>
           </div>
         </div>
 
-        {terbaru && (
+        {(terbaru || tautan) && (
           <div className="border-t border-[#b7c2cf] p-5 sm:p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3f4a58]">Berkas terkirim</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3f4a58]">Pengumpulan terkirim</p>
+            {tautan && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b7c2cf] bg-[#e5ebf2] p-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3f4a58]">Tautan</p>
+                  <p className="truncate text-sm font-medium text-[#0f172a]">{tautan.url}</p>
+                  <p className="text-[12px] text-[#37424f]">
+                    {new Date(tautan.pada).toLocaleString("id-ID")}
+                    {terlambat(tautan.pada) ? " · terlambat" : ""}
+                  </p>
+                </div>
+                <a
+                  href={tautan.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border border-[#b7c2cf] px-3 py-1.5 text-[12px] font-medium text-[#334155] hover:bg-[#eef2f7]"
+                >
+                  Buka
+                </a>
+              </div>
+            )}
+            {terbaru && (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b7c2cf] bg-[#e5ebf2] p-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-[#0f172a]">{terbaru.name}</p>
@@ -257,6 +280,7 @@ export default async function Beranda() {
                 </a>
               </div>
             </div>
+            )}
           </div>
         )}
       </section>

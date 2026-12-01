@@ -97,17 +97,49 @@ export async function folderSekolah(nama: string): Promise<string> {
   return pastikanFolder(ujian.folderId, nama)
 }
 
-export function namaBerkasSiswa(akun: Akun): string {
-  return `${akun.nis ?? akun.id.slice(0, 8)} ${akun.nama}`
+function namaDasar(akun: Akun): string {
+  const bersih = akun.nama.replace(/[\\/:*?"<>|]/g, "").trim()
+  return `${akun.nis ?? akun.id.slice(0, 8)} ${bersih}`
 }
 
-/** Berkas yang sudah dikumpulkan siswa ini (bisa lebih dari satu versi). */
-export async function berkasSiswa(akun: Akun, namaSekolahStr: string): Promise<BerkasDrive[]> {
+// Tautan disimpan sebagai berkas kecil di folder sekolah: nama berakhiran
+// ".tautan.txt", isi & description = URL. Cukup satu listing folder untuk rekap,
+// tanpa mengunduh isi tiap berkas. Berkas & tautan siswa bisa ada bersamaan.
+const PENANDA_TAUTAN = ".tautan.txt"
+const berkasTautan = (f: BerkasDrive) => f.name.endsWith(PENANDA_TAUTAN)
+
+/** URL yang boleh disimpan/ditampilkan: hanya http/https. */
+export function tautanAman(url: string | undefined): string | null {
+  if (!url) return null
+  try {
+    const u = new URL(url.trim())
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
+export interface PengumpulanSiswa {
+  berkas: BerkasDrive[]
+  tautan: { url: string; pada: string } | null
+}
+
+/** Berkas (versi terbaru dulu) + tautan terbaru milik siswa ini. */
+export async function pengumpulanSiswa(
+  akun: Akun,
+  namaSekolahStr: string
+): Promise<PengumpulanSiswa> {
   const folder = await folderSekolah(namaSekolahStr)
   const semua = await daftarBerkas(folder)
   const nis = akun.nis ?? ""
-  if (!nis) return []
-  return semua.filter((f) => f.name.startsWith(nis + " "))
+  if (!nis) return { berkas: [], tautan: null }
+  const milik = semua.filter((f) => f.name.startsWith(nis + " "))
+  const t = milik.find(berkasTautan) // daftarBerkas urut createdTime desc
+  const url = tautanAman(t?.description)
+  return {
+    berkas: milik.filter((f) => !berkasTautan(f)),
+    tautan: t && url ? { url, pada: t.createdTime } : null,
+  }
 }
 
 export interface BarisRekap {
@@ -115,6 +147,8 @@ export interface BarisRekap {
   nama: string
   kelas: string
   berkas: BerkasDrive | null
+  tautan: string
+  tautanPada: string
   nilai: string
   feedback: string
   oleh: string
@@ -131,19 +165,24 @@ export async function rekapSekolah(
   const [berkas, nilai] = await Promise.all([daftarBerkas(folderId), bacaNilai(ujian.rekapId)])
 
   const peta = new Map<string, BerkasDrive>()
+  const petaTautan = new Map<string, BerkasDrive>()
   for (const b of berkas) {
     const nis = b.name.split(" ")[0]
-    const lama = peta.get(nis)
-    if (!lama || (b.createdTime ?? "") > (lama.createdTime ?? "")) peta.set(nis, b)
+    const tujuan = berkasTautan(b) ? petaTautan : peta
+    const lama = tujuan.get(nis)
+    if (!lama || (b.createdTime ?? "") > (lama.createdTime ?? "")) tujuan.set(nis, b)
   }
 
   const baris: BarisRekap[] = siswa.map((s) => {
     const n = nilai.get(namaSekolahStr + "|" + (s.nis ?? ""))
+    const t = petaTautan.get(s.nis ?? "")
     return {
       nis: s.nis ?? "-",
       nama: s.nama,
       kelas: s.kelas ?? "-",
       berkas: peta.get(s.nis ?? "") ?? null,
+      tautan: tautanAman(t?.description) ?? "",
+      tautanPada: t?.createdTime ?? "",
       nilai: n?.nilai ?? "",
       feedback: n?.feedback ?? "",
       oleh: n?.oleh ?? "",
@@ -165,11 +204,11 @@ export async function simpanPengumpulan(
   const folder = await folderSekolah(namaSekolahStr)
   const nis = akun.nis ?? akun.id.slice(0, 8)
   const ekst = data.nama.includes(".") ? data.nama.slice(data.nama.lastIndexOf(".")) : ""
-  const bersih = akun.nama.replace(/[\\/:*?"<>|]/g, "").trim()
-  const namaBerkas = `${nis} ${bersih}${ekst}`
 
-  // versi lama dihapus supaya tidak menumpuk
-  const lama = (await daftarBerkas(folder)).filter((f) => f.name.startsWith(nis + " "))
+  // versi berkas lama dihapus supaya tidak menumpuk; tautan yang sudah dikirim tetap
+  const lama = (await daftarBerkas(folder)).filter(
+    (f) => f.name.startsWith(nis + " ") && !berkasTautan(f)
+  )
   for (const l of lama) {
     try {
       await hapusBerkas(l.id)
@@ -178,7 +217,37 @@ export async function simpanPengumpulan(
     }
   }
 
-  return unggahBerkas(folder, namaBerkas, data.bytes, data.mime)
+  return unggahBerkas(folder, `${namaDasar(akun)}${ekst}`, data.bytes, data.mime)
+}
+
+/** Simpan tautan karya siswa (mengganti tautan lama, berkas tetap). */
+export async function simpanTautan(
+  akun: Akun,
+  namaSekolahStr: string,
+  url: string
+): Promise<void> {
+  const folder = await folderSekolah(namaSekolahStr)
+  const nis = akun.nis ?? akun.id.slice(0, 8)
+
+  const lama = (await daftarBerkas(folder)).filter(
+    (f) => f.name.startsWith(nis + " ") && berkasTautan(f)
+  )
+  for (const l of lama) {
+    try {
+      await hapusBerkas(l.id)
+    } catch {
+      /* biarkan bila gagal, tautan baru tetap lanjut */
+    }
+  }
+
+  const isi = new TextEncoder().encode(url)
+  await unggahBerkas(
+    folder,
+    `${namaDasar(akun)}${PENANDA_TAUTAN}`,
+    isi.buffer as ArrayBuffer,
+    "text/plain",
+    url
+  )
 }
 
 export async function simpanNilaiSiswa(args: {

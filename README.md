@@ -10,7 +10,7 @@ Cloudflare Pages: **https://uprakict.pages.dev**
 |---|---|
 | Login | Akun LMS: siswa = NIS + pilih sekolah, staf = username (guru/admin/auditor). Tidak ada tabel/user baru. |
 | Database | **Tidak ada.** Supabase LMS hanya dibaca (`profiles`, `sekolah`, `guru_mengajar`, `mata_pelajaran`). |
-| Berkas ujian | Google Drive: `Ujian Praktik ICT/<tahun>-<semester>/<nama sekolah>/<nis> <nama>.<ext>` |
+| Berkas ujian | Google Drive: `Ujian Praktik ICT/<tahun>-<semester>/<nama sekolah>/<nis> <nama>.<ext>`; tautan siswa disimpan di folder yang sama sebagai `<nis> <nama>.tautan.txt` (URL di isi + `description`) |
 | Nilai | Google Sheets `_NILAI` di folder ujian (server-only) |
 | Soal/instruksi | Berkas PDF di folder `_soal` (tampil tersemat di halaman siswa) + lampiran bebas + metadata `_soal.json`, 6 slot: kelas 7/8/9 × progul ICT & non-ICT |
 | Akses berkas | Lewat aplikasi `/api/berkas/<id>`; Google Drive tidak pernah ditautkan ke pengguna |
@@ -34,8 +34,8 @@ Guru juga hanya bisa mengunggah soal untuk slot (jenjang + progul) yang diampu; 
 
 - `/login` — masuk (tab Siswa / Guru-Admin)
 - `/` — siswa: status kumpul + soal sesuai jenjang & progul; guru: kartu per kelas-progul
-- `/unggah` — unggah berkas (maks `UJIAN_MAKS_MB`, default 50 MB), mengganti berkas lama
-- `/nilai` — rekap per kelas-progul, input nilai & catatan, lihat/unduh berkas
+- `/unggah` — unggah berkas (maks `UJIAN_MAKS_MB`, default 50 MB) dan/atau kirim tautan; kirim ulang mengganti yang lama
+- `/nilai` — rekap per kelas-progul, input nilai & catatan, lihat/unduh berkas & buka tautan siswa
 - `/soal` — admin/guru mengunggah berkas soal PDF + lampiran per slot (guru: hanya slot yang diampu)
 - `/api/whoami` — diagnosa sesi (`{"login":true|false}`)
 

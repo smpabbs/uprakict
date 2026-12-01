@@ -76,6 +76,7 @@ export interface BerkasDrive {
   mimeType: string
   createdTime: string
   webViewLink?: string
+  description?: string
 }
 
 export async function daftarBerkas(folderId: string, nama?: string): Promise<BerkasDrive[]> {
@@ -85,7 +86,7 @@ export async function daftarBerkas(folderId: string, nama?: string): Promise<Ber
   do {
     const q = encodeURIComponent(`'${folderId}' in parents and trashed=false${filterNama}`)
     const r = await api(
-      `/files?q=${q}&fields=nextPageToken,files(id,name,size,mimeType,createdTime,webViewLink)` +
+      `/files?q=${q}&fields=nextPageToken,files(id,name,size,mimeType,createdTime,webViewLink,description)` +
         `&pageSize=1000&orderBy=createdTime desc${pageToken ? `&pageToken=${pageToken}` : ""}`
     )
     hasil.push(...((r.files ?? []) as BerkasDrive[]))
@@ -98,10 +99,11 @@ export async function unggahBerkas(
   folderId: string,
   nama: string,
   bytes: ArrayBuffer,
-  mime: string
+  mime: string,
+  deskripsi?: string
 ): Promise<BerkasDrive> {
   const boundary = "----uprak" + Math.random().toString(16).slice(2)
-  const meta = JSON.stringify({ name: nama, parents: [folderId] })
+  const meta = JSON.stringify({ name: nama, parents: [folderId], description: deskripsi })
   const enc = new TextEncoder()
   const head = enc.encode(
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n` +

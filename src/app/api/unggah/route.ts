@@ -3,7 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { ambilAkun } from "@/lib/lms"
 import { MAKS_BYTE, MAKS_MB, UJIAN } from "@/lib/env"
-import { namaSekolah, simpanPengumpulan } from "@/lib/ujian"
+import { namaSekolah, simpanPengumpulan, simpanTautan, tautanAman } from "@/lib/ujian"
 
 export const runtime = "edge"
 
@@ -40,6 +40,25 @@ export async function POST(request: Request) {
     form = await request.formData()
   } catch {
     return NextResponse.json({ error: "Permintaan tidak valid." }, { status: 400 })
+  }
+
+  // kirim tautan saja (tanpa berkas)
+  const tautan = form.get("tautan")
+  if (typeof tautan === "string") {
+    const url = tautanAman(tautan)
+    if (!url || url.length > 2000) {
+      return NextResponse.json(
+        { error: "Tautan harus diawali http:// atau https:// (maks 2000 karakter)." },
+        { status: 400 }
+      )
+    }
+    try {
+      const sekolah = await namaSekolah(akun.sekolah_id)
+      await simpanTautan(akun, sekolah, url)
+      return NextResponse.json({ ok: true, tautan: url })
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 500 })
+    }
   }
 
   const berkas = form.get("berkas")
