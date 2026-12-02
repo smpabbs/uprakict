@@ -1,10 +1,16 @@
 name: Deploy Cloudflare Pages
 
-# Deploy manual. Butuh repo secrets di bawah + secrets runtime di project Pages
-# (`npx wrangler pages secret put NAMA --project-name uprakict`).
-# Jalur deploy harian tetap manual dari Windows — lihat README "Build & deploy".
+# Deploy otomatis saat push ke master, atau manual lewat workflow_dispatch.
+# Build hanya butuh NEXT_PUBLIC_* (ditanam Next.js saat build). Secret server
+# (Supabase service role, Google, UJIAN_*) ada di runtime project Pages.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -26,19 +32,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           NEXT_PUBLIC_SEKOLAH_ID: ${{ secrets.NEXT_PUBLIC_SEKOLAH_ID }}
           NEXT_PUBLIC_SEKOLAH_NAMA: ${{ secrets.NEXT_PUBLIC_SEKOLAH_NAMA }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          GOOGLE_DRIVE_ROOT_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_ROOT_FOLDER_ID }}
-          UJIAN_TAHUN_AJARAN: ${{ secrets.UJIAN_TAHUN_AJARAN }}
-          UJIAN_SEMESTER: ${{ secrets.UJIAN_SEMESTER }}
-          UJIAN_NAMA: ${{ secrets.UJIAN_NAMA }}
-          UJIAN_DESKRIPSI: ${{ secrets.UJIAN_DESKRIPSI }}
-          UJIAN_TUTUP: ${{ secrets.UJIAN_TUTUP }}
-          UJIAN_MAKS_MB: ${{ secrets.UJIAN_MAKS_MB }}
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

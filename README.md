@@ -65,8 +65,11 @@ npm_config_userconfig="$LOCALAPPDATA/Temp/npmrc-clean" \
 npx wrangler pages deploy .vercel/output/static --project-name=uprakict --branch=main
 ```
 
-CI: `.github/workflows/deploy.yml` hanya `workflow_dispatch` dan memakai jalur yang sama
-(next-on-pages). Butuh repo secrets + secrets runtime di project Pages.
+CI: `.github/workflows/deploy.yml` deploy otomatis saat push ke `master` (dan bisa
+`workflow_dispatch`), memakai jalur yang sama (next-on-pages). Repo secrets yang
+dibutuhkan hanya `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, dan empat
+`NEXT_PUBLIC_*` (karena di-inline saat build). Secret server (Supabase service role,
+Google, `UJIAN_*`) cukup ada di runtime project Pages.
 
 Prasyarat di folder temp (mudah hilang kalau folder dibuat ulang):
 
