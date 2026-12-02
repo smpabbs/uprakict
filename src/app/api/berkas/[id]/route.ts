@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ambilAkun, bolehSiswa, penugasanGuru, siswaSekolah } from "@/lib/lms"
 import { daftarBerkas, infoBerkas, unduhBerkas, type BerkasDrive } from "@/lib/drive"
 import { namaSekolah, folderSekolah } from "@/lib/ujian"
-import { bacaSoal, targetProgul, tingkatKelas } from "@/lib/soal"
+import { bacaSoal, soalTerbuka, targetProgul, tingkatKelas } from "@/lib/soal"
 
 export const runtime = "edge"
 export const dynamic = "force-dynamic"
@@ -70,7 +70,10 @@ export async function GET(
       const [tingkat, target] = kunci.split("-")
       let boleh = akun.role === "admin"
       if (!boleh && akun.role === "siswa") {
-        boleh = tingkatKelas(akun.kelas) === tingkat && targetProgul(akun.progul) === target
+        boleh =
+          tingkatKelas(akun.kelas) === tingkat &&
+          targetProgul(akun.progul) === target &&
+          soalTerbuka(peta[kunci])
       }
       if (!boleh && akun.role === "guru") {
         const daftar = await penugasanGuru(akun.id)

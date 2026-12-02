@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { ambilAkun, penugasanGuru } from "@/lib/lms"
-import { bacaSoal, semuaSlot, tingkatKelas } from "@/lib/soal"
+import { bacaSoal, labelBuka, semuaSlot, statusSoal, tingkatKelas } from "@/lib/soal"
 import { MAKS_MB } from "@/lib/env"
 import SoalForm from "@/components/SoalForm"
 
@@ -49,7 +49,27 @@ export default async function SoalPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {slot.map((s) => {
                 const isi = peta[s.kunci]
-                const terisi = Boolean(isi?.fileId || isi?.judul || isi?.isi)
+                const status = statusSoal(isi)
+                const label =
+                  status === "dibuka"
+                    ? "DIBUKA"
+                    : status === "terjadwal"
+                      ? "TERJADWAL"
+                      : status === "perlu-jadwal"
+                        ? "PERLU JADWAL"
+                        : "KOSONG"
+                const tone =
+                  status === "kosong"
+                    ? "bg-[#d2dbe6] text-[#475569]"
+                    : status === "perlu-jadwal"
+                      ? "bg-[#f0d59f] text-[#7c2d12]"
+                      : "bg-[#c4ebd2] text-[#14532d]"
+                const keterangan =
+                  status === "kosong"
+                    ? "Belum ada soal"
+                    : status === "perlu-jadwal"
+                      ? "Tertutup — jam buka belum diisi"
+                      : `Dibuka ${labelBuka(isi)}`
                 return (
                   <div key={s.kunci} className="rounded-xl border border-[#b7c2cf] bg-[#eef2f7] p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -58,21 +78,22 @@ export default async function SoalPage() {
                       </p>
                       <span
                         className={
-                          "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold " +
-                          (terisi ? "bg-[#c4ebd2] text-[#14532d]" : "bg-[#f0d59f] text-[#7c2d12]")
+                          "shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold " +
+                          tone
                         }
                       >
-                        {terisi ? "TERISI" : "KOSONG"}
+                        {label}
                       </span>
                     </div>
                     <p className="mt-1 truncate text-[12px] text-[#334155]">
-                      {isi?.fileName || isi?.judul || (terisi ? "Instruksi teks" : "Belum diisi")}
+                      {isi?.fileName || isi?.judul || (status !== "kosong" ? "Instruksi teks" : "Belum diisi")}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#3f4a58]">
-                      {isi?.updated_at
-                        ? `Diubah ${new Date(isi.updated_at).toLocaleString("id-ID")}`
-                        : "Belum ada soal"}
-                    </p>
+                    <p className="mt-1 text-[11px] text-[#3f4a58]">{keterangan}</p>
+                    {isi?.updated_at && (
+                      <p className="mt-0.5 text-[11px] text-[#3f4a58]">
+                        Diubah {new Date(isi.updated_at).toLocaleString("id-ID")}
+                      </p>
+                    )}
                   </div>
                 )
               })}

@@ -19,6 +19,7 @@
 - Semua page/route: `export const runtime = "edge"`.
 - Validasi ukuran/tipe berkas di server (`/api/unggah`), bukan hanya di UI.
 - Berkas Drive tidak boleh diekspos lewat tautan langsung; sajikan lewat `/api/berkas/<id>` yang memeriksa hak akses.
+- Soal hanya boleh dilihat siswa setelah jam buka (`soalTerbuka`); cek di halaman siswa **dan** `/api/berkas/<id>`. Tanpa jam buka = tertutup.
 - Akses guru mengikuti `guru_mengajar` + progul (`src/lib/lms.ts`).
 
 ### Stack
@@ -33,7 +34,7 @@
 - `src/lib/lms.ts` — baca akun/sekolah/penugasan dari LMS
 - `src/lib/drive.ts` — Drive + Sheets via fetch/OAuth
 - `src/lib/ujian.ts` — folder, pengumpulan, rekap, nilai
-- `src/lib/soal.ts` — 6 slot soal: berkas PDF + lampiran di folder `_soal`, metadata `_soal.json`
+- `src/lib/soal.ts` — 6 slot soal: berkas PDF + lampiran di folder `_soal`, metadata `_soal.json`, jam buka per slot
 - `src/lib/supabase/server.ts` — klien sesi (cookie)
 - `src/app/api/masuk/route.ts` — login
 - `src/app/api/unggah/route.ts` — unggah berkas

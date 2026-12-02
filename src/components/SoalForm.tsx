@@ -14,11 +14,46 @@ interface IsiSlot {
   fileId?: string
   fileName?: string
   lampiran?: { id: string; name: string } | null
+  buka?: string
   updated_at?: string
   oleh?: string
 }
 
 const namaTarget = (t: "ICT" | "NONICT") => (t === "ICT" ? "ICT" : "Non-ICT (TCP/VCP)")
+
+/** ISO +07:00 → nilai input datetime-local dalam WIB. */
+function keInputLokal(iso?: string): string {
+  if (!iso) return ""
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  const bagian = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d)
+  const ambil = (tipe: string) => bagian.find((b) => b.type === tipe)?.value ?? ""
+  return `${ambil("year")}-${ambil("month")}-${ambil("day")}T${ambil("hour")}:${ambil("minute")}`
+}
+
+function labelBukaLokal(iso?: string): string {
+  if (!iso) return "Belum dijadwalkan"
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return "Belum dijadwalkan"
+  return (
+    d.toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }) + " WIB"
+  )
+}
 
 /**
  * Form unggah soal dengan pilihan kelas & progul yang benar-benar tersedia
@@ -105,9 +140,14 @@ export default function SoalForm({
 
       {isi?.fileId && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#b7c2cf] bg-[#e5ebf2] p-3">
-          <p className="min-w-0 truncate text-[13px] font-medium text-[#0f172a]">
-            Soal saat ini: {isi.fileName || isi.judul}
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium text-[#0f172a]">
+              Soal saat ini: {isi.fileName || isi.judul}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#3f4a58]">
+              {isi.buka ? `Dibuka ${labelBukaLokal(isi.buka)}` : "Belum dijadwalkan · tertutup untuk siswa"}
+            </p>
+          </div>
           <div className="flex gap-2">
             <a
               href={`/api/berkas/${isi.fileId}`}
@@ -135,6 +175,33 @@ export default function SoalForm({
         className="mt-4 space-y-3"
       >
         <input type="hidden" name="kunci" value={kunci} />
+        <div className="rounded-xl border border-[#8fc9bb] bg-[#e1f1ec] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="buka"
+              className="text-[12px] font-bold text-[#0f5f58]"
+            >
+              Jam buka soal
+            </label>
+            <span className="rounded-full bg-[#f0d59f] px-2.5 py-1 text-[10px] font-semibold text-[#7c2d12]">
+              Wajib diisi
+            </span>
+          </div>
+          <input
+            id="buka"
+            name="buka"
+            type="datetime-local"
+            required
+            defaultValue={keInputLokal(isi?.buka)}
+            className="mt-2 w-full rounded-lg border border-[#8fc9bb] bg-[#f7fbfa] px-3 py-2 text-[13px] font-medium text-[#0f172a] focus:border-[#115e59] focus:outline-none focus:ring-2 focus:ring-[#6ccbb7]"
+          />
+          <p className="mt-1.5 text-[11px] text-[#1f5f57]">
+            Siswa baru bisa melihat soal mulai waktu ini (WIB). Tidak ada jam tutup.
+          </p>
+          <p className="mt-2 border-t border-dashed border-[#a9d6ca] pt-2 text-[11px] text-[#1f5f57]">
+            Berlaku juga untuk soal yang sudah terunggah — tidak perlu unggah ulang berkas.
+          </p>
+        </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#3f4a58]">
             Judul (opsional)
@@ -190,7 +257,7 @@ export default function SoalForm({
           )}
         </div>
         <button className="rounded-lg bg-[#115e59] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#0c4a44]">
-          Simpan soal
+          Simpan soal &amp; jadwal
         </button>
       </form>
     </section>

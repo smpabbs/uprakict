@@ -13,6 +13,7 @@ Cloudflare Pages: **https://uprakict.pages.dev**
 | Berkas ujian | Google Drive: `Ujian Praktik ICT/<tahun>-<semester>/<nama sekolah>/<nis> <nama>.<ext>`; tautan siswa disimpan di folder yang sama sebagai `<nis> <nama>.tautan.txt` (URL di isi + `description`) |
 | Nilai | Google Sheets `_NILAI` di folder ujian (server-only) |
 | Soal/instruksi | Berkas PDF di folder `_soal` (tampil tersemat di halaman siswa) + lampiran bebas + metadata `_soal.json`, 6 slot: kelas 7/8/9 × progul ICT & non-ICT |
+| Jadwal soal | Jam buka per slot di `_soal.json` (ISO `+07:00`). Sebelum jam buka siswa tidak bisa melihat soal/berkasnya. Tanpa jam buka = tertutup. Tidak ada jam tutup. |
 | Akses berkas | Lewat aplikasi `/api/berkas/<id>`; Google Drive tidak pernah ditautkan ke pengguna |
 | Hosting | Cloudflare Pages (runtime edge, adapter `@cloudflare/next-on-pages`) |
 

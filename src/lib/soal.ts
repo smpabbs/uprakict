@@ -24,6 +24,8 @@ export interface Soal {
   fileName?: string
   mime?: string
   lampiran?: BerkasSoal | null
+  /** Waktu buka soal (ISO +07:00). Tanpa nilai = tertutup untuk siswa. */
+  buka?: string
   updated_at?: string
   oleh?: string
 }
@@ -68,6 +70,45 @@ export function targetProgul(progul: string | null | undefined): "ICT" | "NONICT
   return (progul ?? "").toUpperCase() === "ICT" ? "ICT" : "NONICT"
 }
 
+/** Waktu buka soal dalam epoch ms; null bila belum dijadwalkan/tidak valid. */
+export function waktuBuka(soal: Soal | undefined | null): number | null {
+  if (!soal?.buka) return null
+  const ms = Date.parse(soal.buka)
+  return Number.isNaN(ms) ? null : ms
+}
+
+/** Siswa hanya boleh melihat soal setelah jam buka. Tanpa jam buka = tertutup. */
+export function soalTerbuka(soal: Soal | undefined | null, sekarang = Date.now()): boolean {
+  const ms = waktuBuka(soal)
+  return ms !== null && sekarang >= ms
+}
+
+/** Label jam buka dalam WIB, mis. "3 Des 2026, 08.00 WIB". */
+export function labelBuka(soal: Soal | undefined | null): string {
+  const ms = waktuBuka(soal)
+  if (ms === null) return "Belum dijadwalkan"
+  return (
+    new Date(ms).toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }) + " WIB"
+  )
+}
+
+export type StatusSoal = "kosong" | "perlu-jadwal" | "terjadwal" | "dibuka"
+
+/** Status tampilan satu slot soal untuk halaman guru/admin. */
+export function statusSoal(soal: Soal | undefined | null, sekarang = Date.now()): StatusSoal {
+  if (!soal || !(soal.judul || soal.isi || soal.fileId || soal.lampiran)) return "kosong"
+  const ms = waktuBuka(soal)
+  if (ms === null) return "perlu-jadwal"
+  return sekarang >= ms ? "dibuka" : "terjadwal"
+}
+
 async function folderUjian(): Promise<string> {
   return pastikanFolder(folderUjianRoot(), namaFolderUjian(UJIAN.tahunAjaran, UJIAN.semester))
 }
@@ -104,6 +145,7 @@ export async function simpanSoal(
     isi?: string
     file?: { id: string; name: string; mime: string }
     lampiran?: { id: string; name: string; mime: string } | null
+    buka?: string
     oleh: string
   }
 ): Promise<void> {
@@ -117,6 +159,7 @@ export async function simpanSoal(
     fileName: data.file?.name ?? sebelum?.fileName,
     mime: data.file?.mime ?? sebelum?.mime,
     lampiran: data.lampiran === undefined ? (sebelum?.lampiran ?? null) : data.lampiran,
+    buka: data.buka ?? sebelum?.buka,
     updated_at: new Date().toISOString(),
     oleh: data.oleh,
   }

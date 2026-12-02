@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { ambilAkun, siswaSekolah, penugasanGuru, siswaCocok } from "@/lib/lms"
 import { infoUjian, namaSekolah, pengumpulanSiswa, rekapSekolah, waktuMundur, labelBatas, terlambat } from "@/lib/ujian"
-import { bacaSoal, kunciSoal, targetProgul, tingkatKelas } from "@/lib/soal"
+import { bacaSoal, kunciSoal, labelBuka, soalTerbuka, targetProgul, tingkatKelas } from "@/lib/soal"
 
 export const runtime = "edge"
 export const dynamic = "force-dynamic"
@@ -164,17 +164,22 @@ export default async function Beranda() {
     mime?: string
     lampiran?: { id: string; name: string } | null
   } | null = null
+  let jadwalSoal: { buka: string; terjadwal: boolean } | null = null
   if (tingkat) {
     const peta = await bacaSoal()
     const s = peta[kunciSoal(tingkat, target)]
     if (s && (s.judul || s.isi || s.fileId || s.lampiran)) {
-      soalSiswa = {
-        judul: s.judul,
-        isi: s.isi,
-        fileId: s.fileId,
-        fileName: s.fileName,
-        mime: s.mime,
-        lampiran: s.lampiran,
+      if (soalTerbuka(s)) {
+        soalSiswa = {
+          judul: s.judul,
+          isi: s.isi,
+          fileId: s.fileId,
+          fileName: s.fileName,
+          mime: s.mime,
+          lampiran: s.lampiran,
+        }
+      } else {
+        jadwalSoal = { buka: labelBuka(s), terjadwal: Boolean(s.buka) }
       }
     }
   }
@@ -335,6 +340,34 @@ export default async function Beranda() {
               </div>
             )}
           </>
+        ) : jadwalSoal ? (
+          <div className="mt-3 rounded-xl border border-[#e9c474] bg-[#f5e8c6] p-5 text-center">
+            <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#f0d59f] text-[#7c2d12]">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="4" y="10" width="16" height="10" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+            </div>
+            <p className="mt-2 text-sm font-semibold text-[#7c2d12]">Soal belum dibuka</p>
+            <p className="mt-1 text-[12px] text-[#8a4a1d]">
+              {jadwalSoal.terjadwal
+                ? "Soal akan tersedia sesuai jadwal dari guru."
+                : "Guru belum menentukan jam buka soal. Silakan cek kembali nanti."}
+            </p>
+            <span className="mt-2 inline-block rounded-lg border border-[#e3c37e] bg-[#fff7e6] px-3 py-1.5 text-[11px] font-bold text-[#7c2d12]">
+              {jadwalSoal.terjadwal ? `Dibuka ${jadwalSoal.buka}` : "Belum dijadwalkan"}
+            </span>
+          </div>
         ) : (
           <p className="mt-2 text-[13px] text-[#37424f]">
             Instruksi untuk jenjang dan progul Anda belum diisi guru/admin. Silakan cek kembali nanti.

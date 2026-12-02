@@ -8,6 +8,17 @@ import { folderSoal, simpanSoal, slotDariKunci, tingkatKelas } from "@/lib/soal"
 export const runtime = "edge"
 export const dynamic = "force-dynamic"
 
+/**
+ * Input datetime-local (WIB) → ISO dengan offset +07:00.
+ * Contoh: "2026-12-03T08:00" → "2026-12-03T08:00:00+07:00".
+ */
+function keIsoWib(nilai: string): string | null {
+  const m = nilai.trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!m) return null
+  const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+07:00`
+  return Number.isNaN(Date.parse(iso)) ? null : iso
+}
+
 /** Simpan soal satu slot: unggah berkas (guru/admin) atau teks. */
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -48,6 +59,7 @@ export async function POST(request: Request) {
   const hapusLampiran = String(form.get("hapus_lampiran") ?? "") === "1"
   const judul = String(form.get("judul") ?? "").trim()
   const isi = String(form.get("isi") ?? "")
+  const buka = keIsoWib(String(form.get("buka") ?? ""))
 
   const soalFile = berkas instanceof File && berkas.size > 0 ? berkas : null
   const lampiranFile = lampiranMasuk instanceof File && lampiranMasuk.size > 0 ? lampiranMasuk : null
@@ -55,6 +67,10 @@ export async function POST(request: Request) {
   const salah = (pesan: string) => {
     asal.searchParams.set("e", pesan)
     return NextResponse.redirect(asal, 303)
+  }
+
+  if (!buka) {
+    return salah("Jam buka soal wajib diisi dengan tanggal dan jam yang valid.")
   }
 
   // Berkas soal wajib PDF supaya bisa ditampilkan tersemat di halaman siswa;
@@ -88,7 +104,7 @@ export async function POST(request: Request) {
   try {
     const folder = await folderSoal()
 
-    const data: Parameters<typeof simpanSoal>[1] = { oleh: akun.nama }
+    const data: Parameters<typeof simpanSoal>[1] = { oleh: akun.nama, buka }
 
     if (soalFile) {
       const hasil = await unggahBerkas(
@@ -122,7 +138,7 @@ export async function POST(request: Request) {
     if (!soalFile) {
       if (judul) data.judul = judul
       if (isi.trim() || judul) data.isi = isi
-      const adaPerubahan = Boolean(judul || isi.trim() || lampiranFile || hapusLampiran)
+      const adaPerubahan = Boolean(judul || isi.trim() || lampiranFile || hapusLampiran || buka)
       if (!adaPerubahan) {
         return salah("Pilih berkas soal PDF, lampiran, atau isi judul/instruksi.")
       }
