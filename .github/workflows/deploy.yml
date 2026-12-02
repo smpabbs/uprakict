@@ -6,6 +6,8 @@ name: Deploy Cloudflare Pages
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 concurrency:

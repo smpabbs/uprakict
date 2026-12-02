@@ -49,4 +49,4 @@
 - `npm run dev` — jalankan dev server
 - `npm run build` — build produksi
 - `npm run lint` — lint
-- Deploy: lihat `README.md` bagian "Build & deploy" (manual dari salinan di `%LOCALAPPDATA%\Temp\uprak-build`)
+- Deploy: push ke `master` memicu GitHub Actions (`.github/workflows/deploy.yml`); detail manual ada di `README.md` bagian "Build & deploy"
