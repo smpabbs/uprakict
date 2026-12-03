@@ -64,7 +64,7 @@ export default function LoginForm({ sekolah, pesan }: { sekolah: Sekolah[]; pesa
 
           <div>
             <label className="mb-1 block text-[12px] font-semibold text-[#334155]">
-              {role === "siswa" ? "NIS" : "Username (guru/admin)"}
+              {role === "siswa" ? "NIS" : "Username / email (guru/admin)"}
             </label>
             <input
               name="identifier"
@@ -102,7 +102,7 @@ export default function LoginForm({ sekolah, pesan }: { sekolah: Sekolah[]; pesa
             Masuk
           </button>
           <p className="text-center text-[11px] text-[#3f4a58]">
-            Gunakan NIS (siswa) atau username (guru/admin) beserta kata sandi akun LMS.
+            Gunakan NIS (siswa) atau username/email (guru/admin) beserta kata sandi akun LMS.
           </p>
         </form>
       </div>

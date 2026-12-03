@@ -44,7 +44,9 @@ export default async function NilaiPage({
     .map((p) => ({ p, siswa: daftar.filter((d: Akun) => siswaCocok(d, p)) }))
     .filter((t) => t.siswa.length > 0)
 
-  const aktif = tugas.find((t) => key(t.p) === sp.k) ?? tugas[0]
+  const aktif =
+    tugas.find((t) => key(t.p) === sp.k) ??
+    [...tugas].sort((a, b) => b.siswa.length - a.siswa.length)[0]
   const barisAktif = aktif ? aktif.siswa.map((s) => perNis.get(s.nis ?? "")).filter(Boolean) : []
 
   return (
