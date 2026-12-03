@@ -112,13 +112,17 @@ export interface Penugasan {
 
 const RE_KELAS = /^(\d{1,2})\s*[- ]?\s*([A-H])\b/i
 
-/** "7C" / "7 c" / "8A IBN FIRNAS" → "8A"; selain pola itu → null. */
+/**
+ * "7C" / "7 c" / "8A IBN FIRNAS" → "8A".
+ * Kelas bernama tanpa huruf ("7 Al Khwarizmi") tetap dipakai apa adanya (huruf besar)
+ * supaya guru dan siswa di sekolah satu-kelas tetap cocok.
+ */
 export function normalKelas(nilai: string | null | undefined): string | null {
-  const t = String(nilai ?? "").trim()
+  const t = String(nilai ?? "").trim().replace(/\s+/g, " ")
+  if (!/^\d{1,2}/.test(t)) return null
   const m = t.match(RE_KELAS)
   if (m) return (m[1] + m[2]).toUpperCase()
-  const rapat = t.toUpperCase().replace(/\s+/g, "")
-  return /^\d{1,2}[A-H]$/.test(rapat) ? rapat : null
+  return t.toUpperCase()
 }
 
 /**
@@ -161,7 +165,7 @@ export function siswaCocok(
   siswa: { kelas: string | null; progul?: string | null },
   p: Penugasan
 ): boolean {
-  if ((siswa.kelas ?? "").toUpperCase() !== p.kelas) return false
+  if (normalKelas(siswa.kelas) !== p.kelas) return false
   const progul = (siswa.progul ?? "").toUpperCase()
   return p.target === "ICT" ? progul === "ICT" : progul !== "ICT"
 }
