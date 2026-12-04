@@ -99,6 +99,26 @@ export async function siswaSekolah(sekolahId: string): Promise<Akun[]> {
   return (data ?? []) as Akun[]
 }
 
+/**
+ * Email siswa dari NIS. Toleran angka 0 di depan ("260" = "0260"), karena
+ * banyak NIS disimpan 4 digit berawalan 0 dan siswa sering mengetik tanpa 0.
+ */
+export async function emailSiswa(nis: string, sekolahId: string): Promise<string | null> {
+  const { data } = await admin()
+    .from("profiles")
+    .select("email")
+    .eq("sekolah_id", sekolahId)
+    .eq("role", "siswa")
+    .eq("nis", nis)
+    .limit(1)
+    .maybeSingle()
+  if (data?.email) return data.email
+  if (!/^\d+$/.test(nis)) return null
+  const rapat = nis.replace(/^0+/, "")
+  const daftar = await siswaSekolah(sekolahId)
+  return daftar.find((s) => String(s.nis ?? "").replace(/^0+/, "") === rapat)?.email ?? null
+}
+
 /* ---------------- penugasan mengajar (kelas + progul) ---------------- */
 
 export type TargetProgul = "ICT" | "NONICT"

@@ -52,9 +52,11 @@ export default function LoginForm({ sekolah, pesan }: { sekolah: Sekolah[]; pesa
               <label className="mb-1 block text-[12px] font-semibold text-[#334155]">Sekolah</label>
               <select
                 name="sekolah"
-                defaultValue={sekolah[0]?.id}
+                defaultValue={sekolah.length === 1 ? sekolah[0]?.id : ""}
+                required
                 className="w-full rounded-lg border border-[#a7b5c4] bg-[#eef2f7] px-3 py-2 text-[14px] text-[#0f172a] focus:border-[#115e59] focus:outline-none focus:ring-2 focus:ring-[#6ccbb7]"
               >
+                {sekolah.length > 1 && <option value="" disabled>Pilih sekolah</option>}
                 {sekolah.map((s) => (
                   <option key={s.id} value={s.id}>{s.nama}</option>
                 ))}
@@ -76,6 +78,11 @@ export default function LoginForm({ sekolah, pesan }: { sekolah: Sekolah[]; pesa
               className="w-full rounded-lg border border-[#a7b5c4] bg-[#eef2f7] px-3 py-2 text-[14px] text-[#0f172a] placeholder:text-[#3f4a58] focus:border-[#115e59] focus:outline-none focus:ring-2 focus:ring-[#6ccbb7]"
               required
             />
+            {role === "siswa" && (
+              <p className="mt-1 text-[11px] text-[#3f4a58]">
+                Tulis NIS lengkap, termasuk angka 0 di depan (mis. 0260).
+              </p>
+            )}
           </div>
 
           <div>

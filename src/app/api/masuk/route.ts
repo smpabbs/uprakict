@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createServerClient, type CookieOptions } from "@supabase/ssr"
 import { anon } from "@/lib/supabase/anon"
-import { ambilAkun, cariStaff } from "@/lib/lms"
+import { ambilAkun, cariStaff, daftarSekolah, emailSiswa } from "@/lib/lms"
 import { LMS_URL, LMS_ANON, SEKOLAH_DEFAULT } from "@/lib/env"
 
 export const runtime = "edge"
@@ -33,16 +33,20 @@ export async function POST(request: Request) {
       }
     } else {
       const { data, error } = await anon.rpc("get_email_by_nis", { p_nis: identifier, p_sekolah_id: sekolah })
-      if (error) return balik("Tidak dapat memeriksa NIS: " + error.message)
       email = (data as string | null) ?? null
+      // NIS ditulis tanpa angka 0 di depan (mis. "260" untuk "0260")
+      if (!email) email = await emailSiswa(identifier, sekolah)
+      if (!email && error) return balik("Tidak dapat memeriksa NIS: " + error.message)
     }
   } catch (e) {
     return balik("Gagal menghubungi LMS: " + (e as Error).message)
   }
 
   if (!email) {
+    if (role === "guru") return balik("Username guru tidak ditemukan di LMS.")
+    const nama = (await daftarSekolah()).find((s) => s.id === sekolah)?.nama ?? "sekolah yang dipilih"
     return balik(
-      role === "guru" ? "Username guru tidak ditemukan di LMS." : "NIS tidak ditemukan di sekolah yang dipilih."
+      `NIS tidak ditemukan di ${nama}. Pastikan sekolah yang dipilih benar dan NIS ditulis lengkap (termasuk angka 0 di depan).`
     )
   }
 
